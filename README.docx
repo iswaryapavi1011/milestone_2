@@ -1,0 +1,54 @@
+// src/App.jsx - Single File Full Project
+import { useEffect, useState, createContext, useContext, useMemo } from "react";
+import { BrowserRouter, Routes, Route, Link, useParams } from "react-router-dom";
+
+// ---------- CART CONTEXT ----------
+const CartContext = createContext();
+const useCart = () => useContext(CartContext);
+
+function CartProvider({ children }) {
+  const [cart, setCart] = useState([]);
+  const addToCart = (product) => {
+    setCart(prev => {
+      const found = prev.find(i => i.id === product.id);
+      if (found) return prev.map(i => i.id === product.id ? { ...i, qty: i.qty + 1 } : i);
+      return [...prev, { ...product, qty: 1 }];
+    });
+  };
+  const increase = (id) => setCart(prev => prev.map(i => i.id === id ? { ...i, qty: i.qty + 1 } : i));
+  const decrease = (id) => setCart(prev => prev.map(i => i.id === id ? { ...i, qty: i.qty - 1 } : i).filter(i => i.qty > 0));
+  const removeItem = (id) => setCart(prev => prev.filter(i => i.id !== id));
+  const clearCart = () => setCart([]);
+  const totalItems = cart.reduce((s, i) => s + i.qty, 0);
+  const grandTotal = cart.reduce((s, i) => s + i.qty * i.price, 0);
+  const value = useMemo(() => ({ cart, addToCart, increase, decrease, removeItem, clearCart, totalItems, grandTotal }), [cart]);
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+}
+
+// ---------- NAVBAR ----------
+function Navbar() {
+  const { totalItems } = useCart();
+  return (
+    <nav className="navbar">
+      <Link to="/" className="logo">🛍️ FakeStore</Link>
+      <div>
+        <Link to="/">Home</Link>
+        <Link to="/cart">Cart 🛒 {totalItems > 0 && <span className="badge">{totalItems}</span>}</Link>
+      </div>
+    </nav>
+  );
+}
+
+// ---------- PRODUCT CARD ----------
+function ProductCard({ product }) {
+  const { addToCart } = useCart();
+  return (
+    <div className="card">
+      <Link to={/product/${product.id}}>
+        <img src={product.image} alt={product.title} />
+        <h3>{product.title.slice(0, 50)}...</h3>
+      </Link>
+      <p className="category">{product.category}</p>
+      <p>⭐ {product.rating?.rate} ({product.rating?.count})</p>
+      <div className="card-footer">
+        <b>${product.price}</b>
